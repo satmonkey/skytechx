@@ -664,6 +664,8 @@ private slots:
 
   void on_actionShow_meteor_showers_triggered(bool checked);
 
+  void on_actionImport_meteor_shower_catalogue_triggered();
+
   void on_actionLunar_features_triggered();
 
   void on_actionHIPS_toggled(bool arg1);

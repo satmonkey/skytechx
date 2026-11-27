@@ -22,6 +22,8 @@ along with SkytechX.  If not, see <http://www.gnu.org/licenses/>.
 
 #include "skcore.h"
 
+extern bool g_raInDegrees;
+
 void calcAngularDistance(double ra, double dec, double angle, double distance, double &raOut, double &decOut);
 void calculateProperMotion(const radec_t &rd, radec_t &out, double pmRa, double pmDec, double yr);
 
@@ -55,6 +57,7 @@ QString getNumber(int val);
 QString getStrDeg2(double deg);
 QString getStrDegDF(double deg);
 QString getStrDeg(double deg, bool simple = false);
+QString getStrDec(double dec, bool simple = false);
 QString getStrDegNoSign(double deg, bool msec = false);
 QString getStrRA(double ra, bool simple = false);
 QString getStrRASign(double ra, bool simple = false);

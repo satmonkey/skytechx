@@ -295,6 +295,7 @@ bool setSave(QString name, setting_t *set)
 
   // shower
   writeVal("map.shower.bShowAll", set->map.shower.bShowAll, ds);
+  writeVal("map.shower.statusFilter", set->map.shower.statusFilter, ds);
   writeVal("map.shower.daysBeforeAfterDate", set->map.shower.daysBeforeAfterDate, ds);
   writeVal("map.shower.scale", set->map.shower.scale, ds);
   writeVal("map.shower.color", set->map.shower.color, ds);
@@ -643,6 +644,7 @@ bool setLoad(QString name, setting_t *set)
 
   // shower
   set->map.shower.bShowAll = readVal("map.shower.bShowAll", true, tMap).toBool();
+  set->map.shower.statusFilter = readVal("map.shower.statusFilter", SHOWER_STATUS_DEFAULT, tMap).toInt();
   set->map.shower.scale = readVal("map.shower.scale", 1.0, tMap).toDouble();
   set->map.shower.daysBeforeAfterDate = readVal("map.shower.daysBeforeAfterDate", 10.0, tMap).toDouble();
   set->map.shower.color = readVal("map.shower.color", MRGB(220, 220, 220), tMap).toUInt();

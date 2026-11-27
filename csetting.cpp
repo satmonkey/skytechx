@@ -521,6 +521,7 @@ void CSetting::setValues()
   ui->pushButton_55->setFontColor(setFonts[FONT_GRID], set.fonst[FONT_GRID].color);
   ui->pushButton_71->setColor(set.map.meridianColor);
   ui->checkBox_11->setChecked(set.map.showGridLabels);
+  ui->cb_raInDegrees->setChecked(g_raInDegrees);
 
   // horizon
   ui->pushButton_10->setColor(set.map.hor.color);
@@ -646,6 +647,10 @@ void CSetting::setValues()
 
   // shower
   ui->checkBox_23->setChecked(set.map.shower.bShowAll);
+  ui->showEstablishedShowersCheckBox->setChecked(set.map.shower.statusFilter & SHOWER_STATUS_ESTABLISHED);
+  ui->showWorkingShowersCheckBox->setChecked(set.map.shower.statusFilter & SHOWER_STATUS_WORKING);
+  ui->showToEstablishShowersCheckBox->setChecked(set.map.shower.statusFilter & SHOWER_STATUS_TO_ESTABLISH);
+  ui->showFlaggedShowersCheckBox->setChecked(set.map.shower.statusFilter & SHOWER_STATUS_FLAGGED);
   ui->spinBox_7->setValue(set.map.shower.daysBeforeAfterDate);
   ui->doubleSpinBox_42->setValue(set.map.shower.scale);
   ui->pushButton_69->setFontColor(setFonts[FONT_SHOWER], set.fonst[FONT_SHOWER].color);
@@ -1010,6 +1015,11 @@ void CSetting::apply()
 
   // shower
   g_skSet.map.shower.bShowAll = ui->checkBox_23->isChecked();
+  g_skSet.map.shower.statusFilter = 0;
+  if (ui->showEstablishedShowersCheckBox->isChecked()) g_skSet.map.shower.statusFilter |= SHOWER_STATUS_ESTABLISHED;
+  if (ui->showWorkingShowersCheckBox->isChecked()) g_skSet.map.shower.statusFilter |= SHOWER_STATUS_WORKING;
+  if (ui->showToEstablishShowersCheckBox->isChecked()) g_skSet.map.shower.statusFilter |= SHOWER_STATUS_TO_ESTABLISH;
+  if (ui->showFlaggedShowersCheckBox->isChecked()) g_skSet.map.shower.statusFilter |= SHOWER_STATUS_FLAGGED;
   g_skSet.map.shower.daysBeforeAfterDate = ui->spinBox_7->value();
   g_skSet.map.shower.scale = ui->doubleSpinBox_42->value();
   //ui->pushButton_69->setFontColor(setFonts[FONT_SHOWER], set.fonst[FONT_SHOWER].color);
@@ -1019,6 +1029,8 @@ void CSetting::apply()
   g_skSet.map.showGridLabels = ui->checkBox_11->isChecked();
 
   QSettings rset;
+  g_raInDegrees = ui->cb_raInDegrees->isChecked();
+  rset.setValue("coordinates/ra_in_degrees", g_raInDegrees);
 
   rset.setValue("server_run_startup", ui->checkBox_server->isChecked());
   rset.setValue("server_port", ui->spinBox_server_port->value());

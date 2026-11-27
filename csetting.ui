@@ -1932,6 +1932,13 @@
                    </widget>
                   </item>
                   <item>
+                   <widget class="QCheckBox" name="cb_raInDegrees">
+                    <property name="text">
+                      <string>Show R.A. / Dec. in decimal degrees</string>
+                    </property>
+                   </widget>
+                  </item>
+                  <item>
                    <widget class="CFontColorButton" name="pushButton_55">
                     <property name="text">
                      <string>PushButton</string>
@@ -2117,6 +2124,41 @@
                     </property>
                     <property name="value">
                      <double>1.000000000000000</double>
+                    </property>
+                   </widget>
+                  </item>
+                  <item row="11" column="0">
+                   <widget class="QLabel" name="label_showerStatusFilter">
+                    <property name="text">
+                     <string>Show MDC status</string>
+                    </property>
+                   </widget>
+                  </item>
+                  <item row="12" column="0">
+                   <widget class="QCheckBox" name="showEstablishedShowersCheckBox">
+                    <property name="text">
+                     <string>Established (1)</string>
+                    </property>
+                   </widget>
+                  </item>
+                  <item row="13" column="0">
+                   <widget class="QCheckBox" name="showWorkingShowersCheckBox">
+                    <property name="text">
+                     <string>Working list (0)</string>
+                    </property>
+                   </widget>
+                  </item>
+                  <item row="14" column="0">
+                   <widget class="QCheckBox" name="showToEstablishShowersCheckBox">
+                    <property name="text">
+                     <string>To be established (2)</string>
+                    </property>
+                   </widget>
+                  </item>
+                  <item row="15" column="0">
+                   <widget class="QCheckBox" name="showFlaggedShowersCheckBox">
+                    <property name="text">
+                     <string>Flagged or removed (-1 to -9)</string>
                     </property>
                    </widget>
                   </item>

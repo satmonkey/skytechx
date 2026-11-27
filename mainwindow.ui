@@ -664,6 +664,8 @@
     <addaction name="actionComets"/>
     <addaction name="actionSatellite"/>
     <addaction name="separator"/>
+    <addaction name="actionImport_meteor_shower_catalogue"/>
+    <addaction name="separator"/>
     <addaction name="actionDeep_Sky_Objects"/>
     <addaction name="actionCustom_DSO"/>
     <addaction name="separator"/>
@@ -5984,6 +5986,11 @@ p, li { white-space: pre-wrap; }
   <action name="actionVO_Catalogue">
    <property name="text">
     <string>VO Catalogue...</string>
+   </property>
+  </action>
+  <action name="actionImport_meteor_shower_catalogue">
+   <property name="text">
+    <string>Import IAU meteor shower data...</string>
    </property>
   </action>
   <action name="actionShow_Hide_VO_Catalogue">

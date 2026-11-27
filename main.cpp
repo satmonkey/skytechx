@@ -6,6 +6,7 @@
 #include <omp.h>
 
 #include "skcore.h"
+#include "skutils.h"
 #include "build.h"
 
 #include "mainwindow.h"
@@ -24,6 +25,7 @@ int g_ocTreeDepth = 4;
 bool g_developMode = false;
 bool g_showFps = false;
 bool g_log = false;
+bool g_raInDegrees = false;
 
 QApplication *g_pApp = NULL;
 
@@ -164,6 +166,7 @@ int main(int argc, char *argv[])
   g_systemSettings->readAll();
 
   QSettings settings;
+  g_raInDegrees = settings.value("coordinates/ra_in_degrees", false).toBool();
 
   g_pApp = &a; 
 

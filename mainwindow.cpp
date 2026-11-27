@@ -64,6 +64,7 @@
 #include "ctipofday.h"
 #include "cgetprofile.h"
 #include "caddcustomobject.h"
+#include "cmeteorshower.h"
 #include "csgp4.h"
 #include "chistogram.h"
 #include "csatellitedlg.h"
@@ -112,6 +113,7 @@
 #include <QPrintPreviewDialog>
 #include <QPrinter>
 #include <QCompleter>
+#include <QFileDialog>
 #include <QTextBrowser>
 
 Q_DECLARE_METATYPE(lfParam_t)
@@ -6072,6 +6074,33 @@ void MainWindow::on_actionDSO_by_catalogue_triggered()
     precess(&dlg.m_ra, &dlg.m_dec, JD2000, ui->widget->m_mapView.jd);
     ui->widget->centerMap(dlg.m_ra, dlg.m_dec, dlg.m_fov);
   }
+}
+
+void MainWindow::on_actionImport_meteor_shower_catalogue_triggered()
+{
+  const QString sourceFile = QFileDialog::getOpenFileName(this,
+                                                          tr("Import IAU meteor shower data"),
+                                                          QString(),
+                                                          tr("IAU MDC data (streamfulldata*.txt);;Text files (*.txt);;All files (*.*)"));
+  if (sourceFile.isEmpty())
+    return;
+
+  int year = jdGetYearFromJD(ui->widget->m_mapView.jd);
+  const QRegularExpressionMatch yearMatch = QRegularExpression("(?:19|20)\\d{2}").match(QFileInfo(sourceFile).completeBaseName());
+  if (yearMatch.hasMatch())
+    year = yearMatch.captured().toInt();
+
+  int showerCount = 0;
+  QString error;
+  if (!g_meteorShower.importMdcCatalogue(sourceFile, year, &showerCount, &error))
+  {
+    msgBoxError(this, tr("Unable to import meteor shower data: %1").arg(error));
+    return;
+  }
+
+  g_meteorShower.reload(year);
+  ui->widget->repaintMap();
+  msgBoxInfo(this, tr("Imported %1 meteor showers for %2.").arg(showerCount).arg(year));
 }
 
 void MainWindow::on_actionEpoch_J2000_0_toggled(bool arg1)

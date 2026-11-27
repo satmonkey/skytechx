@@ -7,10 +7,27 @@
 
 CSetPosition::CSetPosition(QWidget *parent) :
   QDialog(parent),
-  ui(new Ui::CSetPosition)
+  ui(new Ui::CSetPosition),
+  m_decimalRaValid(false),
+  m_decimalDecValid(false)
 {
   ui->setupUi(this);
   ui->horizontalSlider->setRange(1, (int)R2D(MAX_MAP_FOV) * FDIV);
+  ui->decimalRaSpinBox->hide();
+  ui->decimalDecSpinBox->hide();
+  ui->negativeZeroCheckBox->setEnabled(true);
+
+  const auto invalidateRa = [this]() { m_decimalRaValid = false; };
+  const auto invalidateDec = [this]() { m_decimalDecValid = false; };
+  connect(ui->spinBox, QOverload<int>::of(&QSpinBox::valueChanged), this, invalidateRa);
+  connect(ui->spinBox_2, QOverload<int>::of(&QSpinBox::valueChanged), this, invalidateRa);
+  connect(ui->spinBox_3, QOverload<int>::of(&QSpinBox::valueChanged), this, invalidateRa);
+  connect(ui->spinBox_5, QOverload<int>::of(&QSpinBox::valueChanged), this, invalidateDec);
+  connect(ui->spinBox_4, QOverload<int>::of(&QSpinBox::valueChanged), this, invalidateDec);
+  connect(ui->spinBox_6, QOverload<int>::of(&QSpinBox::valueChanged), this, invalidateDec);
+  connect(ui->negativeZeroCheckBox, &QCheckBox::toggled, this, invalidateDec);
+  connect(ui->spinBox_5, QOverload<int>::of(&QSpinBox::valueChanged),
+          this, [this](int value) { ui->negativeZeroCheckBox->setEnabled(value == 0); });
 }
 
 ///////////////////////////////////////////////////////////////////
@@ -29,15 +46,11 @@ void CSetPosition::init(double x, double y, double fov, double rot)
   int v1, v2, v3;
 
   // ra/dec
-  getHMSFromRad(x / 15., &v1, &v2, &v3);
-  ui->spinBox->setValue(v1);
-  ui->spinBox_2->setValue(v2);
-  ui->spinBox_3->setValue(v3);
-
-  getDMSFromRad(fabs(y), &v1, &v2, &v3);
-  ui->spinBox_5->setValue(v1 * (y >= 0 ? 1 : -1));
-  ui->spinBox_4->setValue(v2);
-  ui->spinBox_6->setValue(v3);
+  setSexagesimalPosition(x, y);
+  ui->decimalRaSpinBox->setValue(R2D(x));
+  ui->decimalDecSpinBox->setValue(R2D(y));
+  m_decimalRaValid = ui->decimalCheckBox->isChecked();
+  m_decimalDecValid = ui->decimalCheckBox->isChecked();
 
   // alt/azm
   double alt, azm;
@@ -73,6 +86,67 @@ void CSetPosition::init(double x, double y, double fov, double rot)
 CSetPosition::~CSetPosition()
 {
   delete ui;
+}
+
+void CSetPosition::setSexagesimalPosition(double ra, double dec)
+{
+  int v1, v2, v3;
+  getHMSFromRad(ra / 15., &v1, &v2, &v3);
+  ui->spinBox->setValue(v1);
+  ui->spinBox_2->setValue(v2);
+  ui->spinBox_3->setValue(v3);
+
+  getDMSFromRad(fabs(dec), &v1, &v2, &v3);
+  ui->spinBox_5->setValue(dec < 0 ? -v1 : v1);
+  ui->spinBox_4->setValue(v2);
+  ui->spinBox_6->setValue(v3);
+  ui->negativeZeroCheckBox->setChecked(dec < 0 && v1 == 0);
+  ui->negativeZeroCheckBox->setEnabled(v1 == 0);
+}
+
+double CSetPosition::sexagesimalRa() const
+{
+  return HMS2RAD(ui->spinBox->value(), ui->spinBox_2->value(), ui->spinBox_3->value());
+}
+
+double CSetPosition::sexagesimalDec() const
+{
+  const int degrees = ui->spinBox_5->value();
+  const double dec = DMS2RAD(abs(degrees), ui->spinBox_4->value(), ui->spinBox_6->value());
+  return degrees < 0 || (degrees == 0 && ui->negativeZeroCheckBox->isChecked()) ? -dec : dec;
+}
+
+void CSetPosition::on_decimalCheckBox_toggled(bool checked)
+{
+  if (checked)
+  {
+    if (!m_decimalRaValid)
+      ui->decimalRaSpinBox->setValue(R2D(sexagesimalRa()));
+    if (!m_decimalDecValid)
+      ui->decimalDecSpinBox->setValue(R2D(sexagesimalDec()));
+  }
+  else
+  {
+    setSexagesimalPosition(D2R(ui->decimalRaSpinBox->value()), D2R(ui->decimalDecSpinBox->value()));
+    m_decimalRaValid = true;
+    m_decimalDecValid = true;
+  }
+
+  ui->decimalRaSpinBox->setVisible(checked);
+  ui->decimalDecSpinBox->setVisible(checked);
+  ui->negativeZeroCheckBox->setVisible(!checked);
+  ui->spinBox->setVisible(!checked);
+  ui->spinBox_2->setVisible(!checked);
+  ui->spinBox_3->setVisible(!checked);
+  ui->spinBox_5->setVisible(!checked);
+  ui->spinBox_4->setVisible(!checked);
+  ui->spinBox_6->setVisible(!checked);
+  ui->label_3->setVisible(!checked);
+  ui->label_4->setVisible(!checked);
+  ui->label_5->setVisible(!checked);
+  ui->label_6->setVisible(!checked);
+  ui->label_7->setVisible(!checked);
+  ui->label_9->setVisible(!checked);
 }
 
 void CSetPosition::changeEvent(QEvent *e)
@@ -124,10 +198,11 @@ void CSetPosition::on_pushButton_clicked()
 
   if (ui->tabWidget->currentIndex() == 0)
   { // RA/DEC
-    ra = HMS2RAD(ui->spinBox->value(), ui->spinBox_2->value(), ui->spinBox_3->value());
-    dec = DMS2RAD(abs(ui->spinBox_5->value()), ui->spinBox_4->value(), ui->spinBox_6->value());
-    if (ui->spinBox_5->value() < 0)
-      dec = -dec;
+    ra = ui->decimalCheckBox->isChecked() || m_decimalRaValid
+        ? D2R(ui->decimalRaSpinBox->value() == 360 ? 0 : ui->decimalRaSpinBox->value())
+        : sexagesimalRa();
+    dec = ui->decimalCheckBox->isChecked() || m_decimalDecValid
+        ? D2R(ui->decimalDecSpinBox->value()) : sexagesimalDec();
 
     m_x = ra;
     m_y = dec;

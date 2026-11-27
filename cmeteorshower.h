@@ -19,6 +19,7 @@ public:
   QString rate;
   double  speed;
   double  epoch;
+  int     status;
 };
 
 class CMeteorShower
@@ -26,7 +27,9 @@ class CMeteorShower
 public:  
   CMeteorShower();
   void render(CSkPainter *p, mapView_t*view);
-  void load(int year);  
+  void load(int year);
+  void reload(int year);
+  bool importMdcCatalogue(const QString &sourceFile, int year, int *showerCount, QString *error);
   QStringList getNameList();
   const CMeteorShowerItem *search(const QString &text) const;
 

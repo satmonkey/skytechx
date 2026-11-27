@@ -33,9 +33,17 @@ private slots:
   void on_pushButton_2_clicked();
 
   void on_checkBox_toggled(bool checked);
+  void on_decimalCheckBox_toggled(bool checked);
 
 private:
+  void setSexagesimalPosition(double ra, double dec);
+  double sexagesimalRa() const;
+  double sexagesimalDec() const;
+
   Ui::CSetPosition *ui;
+  // Keep decimal precision until the corresponding sexagesimal fields are edited.
+  bool m_decimalRaValid;
+  bool m_decimalDecValid;
 };
 
 #endif // CSETPOSITION_H

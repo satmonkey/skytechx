@@ -79,14 +79,22 @@ void CAscom6::setRefresh(int ms)
 
 QString CAscom6::getName()
 {
+#ifdef ASCOM7_PLUGIN
+  return(QString("ASCOM Platform 7.1 Client Driver"));
+#else
   return(QString("ASCOM6 Client Driver 1.3"));
+#endif
 }
 
 bool CAscom6::setup(QWidget *parent, bool parkAtExit)
 {
   QSettings set;
 
-   qDebug("ASCOM6 setup()");
+#ifdef ASCOM7_PLUGIN
+  qDebug("ASCOM Platform 7.1 setup()");
+#else
+  qDebug("ASCOM6 setup()");
+#endif
 
    if (isConnected())
    {
@@ -104,7 +112,11 @@ bool CAscom6::setup(QWidget *parent, bool parkAtExit)
 
    if (o->isNull())
    {
-     msgBoxError(NULL, "ASCOM.Utilities.Chooser interface not found!");
+  #ifdef ASCOM7_PLUGIN
+    msgBoxError(NULL, "ASCOM Platform 7.1 chooser interface not found!");
+  #else
+    msgBoxError(NULL, "ASCOM.Utilities.Chooser interface not found!");
+  #endif
      delete o;
      return(false);
    }

@@ -31,8 +31,8 @@ win32-msvc        : LIBS += winmm.lib
 # /GA          Optimizes code for Windows application.
 # /FAcs        Creates a listing file containing assembly code.
 
-Release:win32-msvc2013 :  QMAKE_CXXFLAGS += /openmp /O2 /GS- /GA
-Debug:win32-msvc2013 :    QMAKE_CXXFLAGS += /openmp
+Release:win32-msvc :  QMAKE_CXXFLAGS += /openmp /O2 /GS- /GA
+Debug:win32-msvc :    QMAKE_CXXFLAGS += /openmp
 
 gcc:
 
@@ -52,7 +52,7 @@ else
 # final release /ltcg
 #Release:win32-msvc2013 :  QMAKE_LFLAGS += /LTCG
 
-Debug:win32-msvc2013   :  QMAKE_LFLAGS += /INCREMENTAL:NO
+Debug:win32-msvc   :  QMAKE_LFLAGS += /INCREMENTAL:NO
 
 
 TARGET = skytech_x
@@ -329,7 +329,6 @@ SOURCES += main.cpp\
     cdssopendialog.cpp \
     colongitude.cpp \
     cucac5.cpp \
-    hipsadjustment.cpp \
     chipsadjustment.cpp \
     shortcutdialog.cpp
 
@@ -580,7 +579,6 @@ HEADERS  += mainwindow.h \
     cdssopendialog.h \
     colongitude.h \
     cucac5.h \
-    hipsadjustment.h \
     chipsadjustment.h \
     shortcutdialog.h
 
@@ -688,7 +686,6 @@ FORMS    += mainwindow.ui \
     variablestarsdialog.ui \
     twilightdialog.ui \
     lunarphase.ui \
-    hipsadjustment.ui \
     chipsadjustment.ui \
     shortcutdialog.ui
 

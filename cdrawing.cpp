@@ -6,7 +6,7 @@
 #include "cteleplug.h"
 #include "cmapview.h"
 
-#define DRAWING_VERSION   "VER2.5"
+#define DRAWING_VERSION   "VER2.6"
 
 CDrawing g_cDrawing; // TODO: nepouzivat globalne promene s QObject kvuli tr();
 
@@ -75,6 +75,7 @@ void drawingSave(void)
       s << t.text_t.font;
 
       s << t.telescopeLink;
+      s << t.mapCenterLink;
     }
   }
 }
@@ -98,7 +99,7 @@ void drawingLoad(void)
 
     s >> version;
 
-    if (version.compare(DRAWING_VERSION))
+    if (version != "VER2.5" && version != DRAWING_VERSION)
     {
       return;
     }
@@ -130,6 +131,9 @@ void drawingLoad(void)
       s >> t.text_t.font;
 
       s >> t.telescopeLink;
+      t.mapCenterLink = false;
+      if (version == DRAWING_VERSION)
+        s >> t.mapCenterLink;
 
       m_tList.append(t);
     }
@@ -181,6 +185,7 @@ void CDrawing::insertTelescope(radec_t *rd, float rad, QString text)
 ////////////////////////////////////////////////////////////////////
 {
   m_drawing.telescopeLink = false;
+  m_drawing.mapCenterLink = false;
   m_drawing.type = DT_TELESCOPE;
   m_drawing.rd = *rd;
   m_drawing.telescope_t.name = text;
@@ -198,6 +203,7 @@ void CDrawing::insertTelrad(radec_t *rd)
 ////////////////////////////////////////
 {
   m_drawing.telescopeLink = false;
+  m_drawing.mapCenterLink = false;
   m_drawing.type = DT_TELRAD;
   m_drawing.rd = *rd;
 
@@ -213,6 +219,7 @@ void CDrawing::insertFrmField(radec_t *rd, double x, double y, QString name)
 ////////////////////////////////////////////////////////////////////////////
 {
   m_drawing.telescopeLink = false;
+  m_drawing.mapCenterLink = false;
   m_drawing.type = DT_FRM_FIELD;
   m_drawing.rd = *rd;
   m_drawing.frmField_t.text = name;
@@ -232,6 +239,7 @@ void CDrawing::insertText(radec_t *rd, QString name, QFont *font, int align, boo
 ////////////////////////////////////////////////////////////////////////////////////////
 {
   m_drawing.telescopeLink = false;
+  m_drawing.mapCenterLink = false;
   m_drawing.type = DT_TEXT;
   m_drawing.rd = *rd;
   m_drawing.text_t.text = name;
@@ -477,7 +485,7 @@ int CDrawing::drawCircle(QPoint &ptOut, CSkPainter *p, radec_t *rd, float rad,  
     m_drawing.onScr = false;
   }
 
-  setTelescopePos(drw);
+  updateLinkedPosition(drw);
 
   if (rad > 0)
     r2 = rad;
@@ -550,7 +558,7 @@ int CDrawing::drawTelrad(QPoint &ptOut, CSkPainter *p, radec_t *rd, drawing_t *d
     m_drawing.onScr = false;
   }
 
-  setTelescopePos(drw);
+  updateLinkedPosition(drw);
 
   trfRaDecToPointNoCorrect(rd, &pt);
   if (SKPLANECheckFrustumToSphere(m_frustum, &pt.w, radius1))
@@ -615,7 +623,7 @@ int CDrawing::drawText(QPoint &ptOut, CSkPainter *p, drawing_t *drw, bool bEdite
     m_drawing.onScr = false;
   }
 
-  setTelescopePos(drw);
+  updateLinkedPosition(drw);
 
   trfRaDecToPointNoCorrect(&drw->rd, &pt);
   if (SKPLANECheckFrustumToSphere(m_frustum, &pt.w, 0))
@@ -711,9 +719,17 @@ void CDrawing::calcFrmField(CSkPainter * /*p*/, drawing_t *drw)
   }
 }
 
-void CDrawing::setTelescopePos(drawing_t *drawing)
+void CDrawing::updateLinkedPosition(drawing_t *drawing)
 {
-  if (drawing && drawing->telescopeLink && g_pTelePlugin && pcMapView->m_lastTeleRaDec.Ra != CM_UNDEF)
+  if (!drawing)
+    return;
+
+  if (drawing->mapCenterLink)
+  {
+    double fov;
+    pcMapView->getMapCenterRaDec(drawing->rd.Ra, drawing->rd.Dec, fov);
+  }
+  else if (drawing->telescopeLink && g_pTelePlugin && pcMapView->m_lastTeleRaDec.Ra != CM_UNDEF)
   { // draw telescope pos.
     radec_t rd;
     precess(&pcMapView->m_lastTeleRaDec, &rd, pcMapView->m_mapView.jd, JD2000);
@@ -735,7 +751,7 @@ int CDrawing::drawFrmField(QPoint &/*ptOut*/, CSkPainter *p, drawing_t *drw, boo
     m_drawing.onScr = false;
   }
 
-  setTelescopePos(drw);
+  updateLinkedPosition(drw);
 
   double aspect = drw->frmField_t.x / drw->frmField_t.y;
   double angle = D2R(drw->angle);
@@ -916,13 +932,14 @@ bool CDrawing::getExtFrame(double &ra, double &dec, double &angle)
 
 void CDrawing::insertExtFrame(radec_t *rd, double x, double y, double angle, QString name)
 {
-  drawing_t obj;
+  drawing_t obj = {};
 
   for (int i = 0; i < m_tList.count(); i++)
   {
     if (m_tList[i].type == DT_EXT_FRAME)
     {
       m_tList[i].show = true;
+      m_tList[i].mapCenterLink = false;
       m_tList[i].type = DT_EXT_FRAME;
       m_tList[i].rd = *rd;
       m_tList[i].frmField_t.text = name;
@@ -935,6 +952,7 @@ void CDrawing::insertExtFrame(radec_t *rd, double x, double y, double angle, QSt
   }
 
   obj.show = true;
+  obj.mapCenterLink = false;
   obj.type = DT_EXT_FRAME;
   obj.rd = *rd;
   obj.frmField_t.text = name;

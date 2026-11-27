@@ -5,9 +5,61 @@
 #include "mapobj.h"
 #include "mainwindow.h"
 
+#include <QDate>
+#include <QDir>
+#include <QFile>
+#include <QMap>
+#include <QStandardPaths>
+#include <QTextStream>
+
 extern MainWindow *pcMainWnd;
 
 CMeteorShower g_meteorShower;
+
+namespace
+{
+struct mdcCandidate_t
+{
+  int     iauNumber;
+  QString code;
+  QString name;
+  int     status;
+  double  begin;
+  double  end;
+  double  maximum;
+  double  rightAscension;
+  double  declination;
+  double  speed;
+  QString source;
+  QDate   submission;
+};
+
+bool mdcNumber(const QString &text, double *value)
+{
+  bool ok;
+  *value = text.simplified().toDouble(&ok);
+  return ok;
+}
+
+QString mdcDateText(double solarLongitude, int year)
+{
+  const QDate equinox(year, 3, 20);
+  const QDate date = equinox.addDays(qRound(solarLongitude / 0.98564736));
+
+  return QString("%1.%2").arg(date.day()).arg(QLocale::c().toString(date, "MMM").toLower());
+}
+
+int showerStatusFlag(int status)
+{
+  if (status == 1)
+    return SHOWER_STATUS_ESTABLISHED;
+  if (status == 0)
+    return SHOWER_STATUS_WORKING;
+  if (status == 2)
+    return SHOWER_STATUS_TO_ESTABLISH;
+  return SHOWER_STATUS_FLAGGED;
+}
+}
 
 CMeteorShower::CMeteorShower() :
   m_year(-1)
@@ -54,6 +106,12 @@ void CMeteorShower::render(CSkPainter *p, mapView_t *view)
   int i = 0;
   for (const CMeteorShowerItem &item : m_list)
   {
+    if (!(g_skSet.map.shower.statusFilter & showerStatusFlag(item.status)))
+    {
+      i++;
+      continue;
+    }
+
     SKPOINT pt;
     bool show = (view->jd >= item.jdBegin - beforeAfterDate) && (view->jd <= item.jdEnd + beforeAfterDate);
     bool isActive = (view->jd >= item.jdBegin) && (view->jd <= item.jdEnd);
@@ -154,7 +212,7 @@ void CMeteorShower::load(int year)
 
     list = str.split('|');
 
-    if (list.count() != 10)
+    if (list.count() != 10 && list.count() != 11)
     {
       continue;
     }
@@ -236,6 +294,7 @@ void CMeteorShower::load(int year)
     item.speed = list[8].simplified().toDouble();
     item.source = list[9].simplified();
     item.epoch = list[1].simplified().toDouble();
+    item.status = list.count() == 11 ? list[10].simplified().toInt() : 1;
 
     if (item.epoch > 0)
       precess(&item.rd, &item.rd, jdGetJDFromYear(item.epoch), JD2000);
@@ -244,6 +303,120 @@ void CMeteorShower::load(int year)
 
     m_list.append(item);
   }
+}
+
+void CMeteorShower::reload(int year)
+{
+  m_year = -1;
+  load(year);
+}
+
+bool CMeteorShower::importMdcCatalogue(const QString &sourceFile, int year, int *showerCount, QString *error)
+{
+  QFile input(sourceFile);
+  if (!input.open(QFile::ReadOnly | QFile::Text))
+  {
+    if (error)
+      *error = input.errorString();
+    return false;
+  }
+
+  QMap<QString, mdcCandidate_t> candidates;
+  QTextStream inputStream(&input);
+
+  while (!inputStream.atEnd())
+  {
+    const QString line = inputStream.readLine();
+    if (!line.startsWith('"'))
+      continue;
+
+    QStringList fields = line.split('|');
+    if (fields.count() < 34)
+      continue;
+
+    for (QString &field : fields)
+    {
+      field = field.trimmed();
+      if (field.startsWith('"'))
+        field.remove(0, 1);
+      if (field.endsWith('"'))
+        field.chop(1);
+      field = field.simplified();
+    }
+
+    mdcCandidate_t candidate;
+    bool ok;
+    candidate.iauNumber = fields[1].toInt(&ok);
+    candidate.status = fields[4].toInt(&ok);
+    if (!ok || !mdcNumber(fields[8], &candidate.begin) || !mdcNumber(fields[9], &candidate.end) ||
+        !mdcNumber(fields[10], &candidate.maximum) || !mdcNumber(fields[11], &candidate.rightAscension) ||
+        !mdcNumber(fields[12], &candidate.declination) || !mdcNumber(fields[15], &candidate.speed))
+    {
+      continue;
+    }
+
+    candidate.code = fields[3];
+    candidate.name = fields[6];
+    candidate.source = fields[32];
+    candidate.submission = QDate::fromString(fields[5], "yyyy-MM-dd");
+    candidates[candidate.code] = candidate;
+  }
+
+  if (candidates.isEmpty())
+  {
+    if (error)
+      *error = QObject::tr("No meteor showers with complete radiant and activity data were found.");
+    return false;
+  }
+
+  const QString cataloguePath = QStandardPaths::writableLocation(QStandardPaths::DataLocation) +
+                                QString("/data/catalogue/showers/%1.dat").arg(year);
+  QDir catalogueDirectory(QFileInfo(cataloguePath).absolutePath());
+  if (!catalogueDirectory.exists() && !catalogueDirectory.mkpath("."))
+  {
+    if (error)
+      *error = QObject::tr("Cannot create the shower catalogue directory.");
+    return false;
+  }
+
+  QFile output(cataloguePath);
+  if (!output.open(QFile::WriteOnly | QFile::Text))
+  {
+    if (error)
+      *error = output.errorString();
+    return false;
+  }
+
+  QTextStream outputStream(&output);
+  outputStream.setRealNumberNotation(QTextStream::FixedNotation);
+  outputStream.setRealNumberPrecision(3);
+  outputStream << "#################################################\n"
+               << "# Generated from IAU MDC streamfulldata data.\n"
+               << "# The final complete solution for each MDC shower code.\n"
+               << "# Solar-longitude activity limits are converted to approximate calendar dates.\n"
+               << "#################################################\n\n";
+
+  for (const mdcCandidate_t &candidate : candidates)
+  {
+    const QString source = candidate.source.isEmpty() ? "-" : candidate.source;
+    outputStream << QString("%1 (%2/%3)| 2000 | %4d | %5 | %6 | %7 | %8 | - | %9 | %10 | %11\n")
+                    .arg(candidate.name)
+                    .arg(candidate.iauNumber, 3, 10, QChar('0'))
+                    .arg(candidate.code)
+                    .arg(candidate.rightAscension, 0, 'f', 3)
+                    .arg(candidate.declination, 0, 'f', 3)
+                    .arg(mdcDateText(candidate.begin, year))
+                    .arg(mdcDateText(candidate.maximum, year))
+                    .arg(mdcDateText(candidate.end, year))
+                    .arg(candidate.speed, 0, 'f', 1)
+                    .arg(source)
+                    .arg(candidate.status);
+  }
+
+  if (showerCount)
+    *showerCount = candidates.count();
+
+  return true;
 }
 
 

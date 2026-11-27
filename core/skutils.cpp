@@ -425,6 +425,11 @@ QString getStrRA(double ra, bool simple)
   int     d, m;
   double  s;
 
+  if (g_raInDegrees)
+  {
+    return str.sprintf(simple ? "%0.2f°" : "%0.5f°", R2D(fabs(ra)));
+  }
+
   getHMSFromRad(fabs(ra) / 15., &d, &m, &s);
 
   if (!simple)
@@ -462,6 +467,11 @@ QString getStrRASign(double ra, bool simple)
     sign = "-";
   else
     sign = "+";
+
+  if (g_raInDegrees)
+  {
+    return sign + str.sprintf(simple ? "%0.2f°" : "%0.5f°", R2D(fabs(ra)));
+  }
 
   getHMSFromRad(fabs(ra) / 15., &d, &m, &s);
 
@@ -515,6 +525,19 @@ QString getStrDeg(double deg, bool simple)
   }
 
   return(out);
+}
+
+//////////////////////////////////////////
+QString getStrDec(double dec, bool simple)
+//////////////////////////////////////////
+{
+  if (g_raInDegrees)
+  {
+    QString str;
+    return str.sprintf(simple ? "%+.2f°" : "%+.5f°", R2D(dec));
+  }
+
+  return getStrDeg(dec, simple);
 }
 
 

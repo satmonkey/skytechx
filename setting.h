@@ -162,11 +162,18 @@ typedef struct
 typedef struct
 {
   bool   bShowAll;
+  int    statusFilter;
   double daysBeforeAfterDate;
   double scale;
   QRgb   color;
   QRgb   nonActiveColor;
 } shower_t;
+
+#define SHOWER_STATUS_ESTABLISHED      0x01
+#define SHOWER_STATUS_WORKING          0x02
+#define SHOWER_STATUS_TO_ESTABLISH     0x04
+#define SHOWER_STATUS_FLAGGED          0x08
+#define SHOWER_STATUS_DEFAULT          SHOWER_STATUS_ESTABLISHED
 
 typedef struct
 {

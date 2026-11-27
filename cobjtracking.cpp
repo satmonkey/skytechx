@@ -204,12 +204,13 @@ void trackRender(mapView_t *view, CSkPainter *pPainter)
         {
           QString str;
 
-          if (bDT)
+          if (bDO)
           {
-            if (bDO)
-              str += getStrDate(pos1->jd, view->geo.tz) + " ";
-            else
-              str += getStrDate(pos1->jd, view->geo.tz) + " " + getStrTime(pos1->jd, view->geo.tz, true) + " ";
+            str += getStrDate(pos1->jd, view->geo.tz) + " ";
+          }
+          else if (bDT)
+          {
+            str += getStrDate(pos1->jd, view->geo.tz) + " " + getStrTime(pos1->jd, view->geo.tz, true) + " ";
           }
 
           if (bMag && pos1->mag != CM_UNDEF)
@@ -247,12 +248,13 @@ void trackRender(mapView_t *view, CSkPainter *pPainter)
           {
             QString str;
 
-            if (bDT)
+            if (bDO)
             {
-              if (bDO)
-                str += getStrDate(pos1->jd, view->geo.tz) + " ";
-              else
-                str += getStrDate(pos1->jd, view->geo.tz) + " " + getStrTime(pos1->jd, view->geo.tz, true) + " ";
+              str += getStrDate(pos2->jd, view->geo.tz) + " ";
+            }
+            else if (bDT)
+            {
+              str += getStrDate(pos2->jd, view->geo.tz) + " " + getStrTime(pos2->jd, view->geo.tz, true) + " ";
             }
 
             if (bMag && pos2->mag != CM_UNDEF)

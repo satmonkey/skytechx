@@ -46,6 +46,7 @@
 typedef struct
 {
   bool    telescopeLink;
+  bool    mapCenterLink;
   int     type;
   bool    show;
   bool    onScr;
@@ -80,7 +81,7 @@ typedef struct
 class CDrawing : public QObject
 {
   Q_OBJECT
-  void setTelescopePos(drawing_t *drawing);
+  void updateLinkedPosition(drawing_t *drawing);
 public:
   explicit CDrawing(QObject *parent = 0);
   void setView(mapView_t *view);

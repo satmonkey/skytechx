@@ -2,6 +2,7 @@
 #include "constellation.h"
 #include "castro.h"
 #include "setting.h"
+#include "core/skutils.h"
 
 extern bool g_showHorizon;
 extern bool g_showLabels;
@@ -383,7 +384,7 @@ static void render(int type, SKMATRIX *mat, mapView_t *mapView, CSkPainter *pPai
       pPainter->setClipping(false);
       if (g_skSet.map.showGridLabels && g_showLabels)
       {
-        drawEdgeAlignTextX(pPainter, cx, cy, QString("%1").arg(getStrDeg(dec, true)));
+        drawEdgeAlignTextX(pPainter, cx, cy, getStrDec(dec, true));
       }
     }
     pPainter->setClipping(false);
